@@ -1,0 +1,156 @@
+// Prisma schema for State 2217 website.
+// Configured for PostgreSQL (Vercel / Neon / Supabase).
+// For local SQLite testing, temporarily change `provider` to "sqlite"
+// and set DATABASE_URL="file:./dev.db" in .env.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Singleton row (id = 1) holding global state settings.
+model StateInfo {
+  id           Int       @id @default(1)
+  number       Int       @default(2217)
+  name         String    @default("State 2217")
+  motto        String?
+  language     String    @default("English")
+  president    String?
+  presidentTag String?
+  openedAt     DateTime?
+  discordUrl   String?
+  transferOpen Boolean   @default(false)
+  /// Optional JSON storing state overview & Top 100 board totals
+  metrics      Json?
+  updatedAt    DateTime  @updatedAt
+}
+
+model Announcement {
+  id           Int      @id @default(autoincrement())
+  title        String
+  body         String
+  /// Optional multi-language map: { id: { title, body }, ko: ..., tr: ..., zh: ... }
+  translations Json?
+  /// info | important | event | svs
+  level        String   @default("info")
+  pinned       Boolean  @default(false)
+  author       String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([pinned, createdAt])
+}
+
+model Alliance {
+  id          Int      @id @default(autoincrement())
+  tag         String   @unique
+  name        String
+  rank        Int?
+  leader      String
+  contact     String?
+  language    String   @default("English")
+  timezone    String   @default("UTC")
+  /// Total power in millions (e.g. 1250.5 = 1.25B)
+  powerM      Float    @default(0)
+  napMember   Boolean  @default(true)
+  recruiting  Boolean  @default(false)
+  minFurnace  String?
+  description String?
+  bannerColor String   @default("#5ec8ff")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  events Event[]
+}
+
+model Event {
+  id          Int       @id @default(autoincrement())
+  title       String
+  /// state | svs | alliance | castle | other
+  category    String    @default("state")
+  startsAt    DateTime
+  durationMin Int       @default(60)
+  /// none | daily | weekly | biweekly | monthly
+  recurrence  String    @default("none")
+  description String?
+  allianceId  Int?
+  alliance    Alliance? @relation(fields: [allianceId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([startsAt])
+}
+
+model Rule {
+  id           Int      @id @default(autoincrement())
+  /// general | nap | kill-event | facilities | gathering | svs
+  category     String
+  title        String
+  body         String
+  /// Optional multi-language map: { id: { title, body }, ko: ..., tr: ..., zh: ... }
+  translations Json?
+  order        Int      @default(0)
+  updatedAt    DateTime @updatedAt
+
+  @@index([category, order])
+}
+
+model Guide {
+  id           Int      @id @default(autoincrement())
+  slug         String   @unique
+  title        String
+  /// svs | heroes | progression | events | beginner
+  category     String
+  summary      String
+  content      String
+  /// Optional multi-language map: { id: { title, summary, content }, ... }
+  translations Json?
+  order        Int      @default(0)
+  published    Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model SvsRecord {
+  id            Int      @id @default(autoincrement())
+  opponentState Int
+  date          DateTime
+  /// win | loss | draw
+  prepResult    String
+  battleResult  String
+  notes         String?
+  createdAt     DateTime @default(now())
+
+  @@index([date])
+}
+
+model President {
+  id        Int       @id @default(autoincrement())
+  name      String
+  alliance  String?
+  termStart DateTime
+  termEnd   DateTime?
+  note      String?
+}
+
+model TransferApplication {
+  id              Int      @id @default(autoincrement())
+  playerName      String
+  playerId        String
+  currentState    Int
+  powerM          Float
+  furnaceLevel    String
+  desiredAlliance String?
+  discord         String?
+  message         String?
+  /// pending | reviewing | accepted | rejected
+  status          String   @default("pending")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([status, createdAt])
+}
