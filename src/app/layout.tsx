@@ -5,6 +5,7 @@ import { site } from "@/lib/site";
 import { getLocale, getMessages } from "@/lib/i18n";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { MobileBottomNav } from "@/components/MobileBottomNav";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const oxanium = Oxanium({ subsets: ["latin"], variable: "--font-oxanium", weight: ["500", "600", "700", "800"], display: "swap" });
@@ -29,6 +30,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SiteHeader locale={locale} labels={t.nav} />
         <main id="main">{children}</main>
         <SiteFooter nav={t.nav} note={t.common.footerNote} />
+        <MobileBottomNav labels={t.nav} />
       </body>
     </html>
   );

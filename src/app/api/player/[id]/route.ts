@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
-import { fetchWosPlayer } from "@/lib/wos-stats";
+import { fetchWosPlayerFull, formatCompact } from "@/lib/wos-stats";
 
 export const dynamic = "force-dynamic";
 
 /**
- * GET /api/player/[id] — Public proxy to verify a Chief ID for the Transfer Form.
- * Keeps WOS_STATS_API_KEY strictly on the server.
+ * GET /api/player/[id] — Public proxy for Transfer Form verification & in-page Chief Profile Cards.
  */
 export async function GET(
   _req: Request,
@@ -20,8 +19,8 @@ export async function GET(
   }
 
   try {
-    const data = await fetchWosPlayer(id);
-    const p = data.player;
+    const { profile } = await fetchWosPlayerFull(id);
+    const p = profile.player;
     if (!p) return NextResponse.json({ error: "Player not found." }, { status: 404 });
 
     return NextResponse.json({
@@ -29,12 +28,18 @@ export async function GET(
       nickName: p.nick_name ?? "",
       state: p.kid ?? null,
       powerM: p.power ? Math.round((p.power / 1e6) * 10) / 10 : null,
-      furnaceLevel: p.furnace_level != null ? String(p.furnace_level) : "",
+      powerText: formatCompact(p.power),
+      killsText: formatCompact(p.kills),
+      furnaceLevel: p.furnace_level != null ? String(p.furnace_level) : "—",
+      vip: p.vip ?? null,
       alliance: p.alliance?.abbr ?? null,
+      allianceRank: p.alliance?.rank_label ?? null,
+      avatarUrl: p.avatar_url ?? null,
+      ranks: profile.ranks ?? null,
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Lookup failed";
     const status = msg.includes("(404)") ? 404 : 502;
-    return NextResponse.json({ error: status === 404 ? "Player not found." : "Could not verify player ID." }, { status });
+    return NextResponse.json({ error: status === 404 ? "Player not found." : "Could not load player." }, { status });
   }
 }

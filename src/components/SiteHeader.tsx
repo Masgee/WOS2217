@@ -7,6 +7,7 @@ import { site } from "@/lib/site";
 import type { Locale, Messages } from "@/lib/i18n/messages";
 import { Icon } from "./Icon";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { ThemeSwitcher } from "./ThemeSwitcher";
 
 /**
  * Responsive site navigation: one <nav> tree. It renders inline when every
@@ -102,7 +103,10 @@ export function SiteHeader({ locale, labels }: { locale: Locale; labels: Message
           </ul>
         </nav>
 
-        <LanguageSwitcher locale={locale} label={labels.language} />
+        <div className="cluster" style={{ ["--cluster-gap" as string]: "0.5rem" }}>
+          <ThemeSwitcher />
+          <LanguageSwitcher locale={locale} label={labels.language} />
+        </div>
       </div>
     </header>
   );

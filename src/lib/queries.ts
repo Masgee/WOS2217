@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import type { Alliance, Event } from "@prisma/client";
 import { prisma } from "./prisma";
+import { cached } from "./cache";
 
 const DAY_MS = 86_400_000;
 const STEP_DAYS: Record<string, number> = { daily: 1, every2days: 2, weekly: 7, biweekly: 14 };
@@ -42,11 +43,8 @@ export function parseStateMetrics(raw: unknown): StateMetrics {
   return raw as StateMetrics;
 }
 
-const cachedStateInfo = unstable_cache(
-  async () => prisma.stateInfo.findUnique({ where: { id: 1 } }),
-  ["state-info"],
-  CACHE_OPTS,
-);
+const cachedStateInfo = () =>
+  cached("db:state-info", 60, unstable_cache(async () => prisma.stateInfo.findUnique({ where: { id: 1 } }), ["state-info"], CACHE_OPTS));
 
 export async function getStateInfo() {
   const info = await cachedStateInfo();
@@ -63,11 +61,8 @@ export async function getStateInfo() {
   };
 }
 
-const cachedEvents = unstable_cache(
-  async () => prisma.event.findMany({ include: { alliance: true } }),
-  ["events-all"],
-  CACHE_OPTS,
-);
+const cachedEvents = () =>
+  cached("db:events-all", 60, unstable_cache(async () => prisma.event.findMany({ include: { alliance: true } }), ["events-all"], CACHE_OPTS));
 
 export async function getUpcomingEvents(limit?: number): Promise<UpcomingEvent[]> {
   const now = new Date();
@@ -94,39 +89,38 @@ export async function getUpcomingEvents(limit?: number): Promise<UpcomingEvent[]
   return limit ? list.slice(0, limit) : list;
 }
 
-export const getStateStats = unstable_cache(
-  async () => {
-    const [alliances, svs] = await Promise.all([
-      prisma.alliance.aggregate({ _sum: { powerM: true }, _count: true }),
-      prisma.svsRecord.findMany({ select: { battleResult: true } }),
-    ]);
-    return {
-      allianceCount: alliances._count,
-      totalPowerM: alliances._sum.powerM ?? 0,
-      svsWins: svs.filter((s) => s.battleResult === "win").length,
-      svsTotal: svs.length,
-    };
-  },
-  ["state-stats"],
-  CACHE_OPTS,
-);
+export const getStateStats = () =>
+  cached(
+    "db:state-stats",
+    60,
+    unstable_cache(
+      async () => {
+        const [alliances, svs] = await Promise.all([
+          prisma.alliance.aggregate({ _sum: { powerM: true }, _count: true }),
+          prisma.svsRecord.findMany({ select: { battleResult: true } }),
+        ]);
+        return {
+          allianceCount: alliances._count,
+          totalPowerM: alliances._sum.powerM ?? 0,
+          svsWins: svs.filter((s) => s.battleResult === "win").length,
+          svsTotal: svs.length,
+        };
+      },
+      ["state-stats"],
+      CACHE_OPTS,
+    ),
+  );
 
-const cachedAlliances = unstable_cache(
-  async () => prisma.alliance.findMany({ orderBy: [{ rank: "asc" }, { powerM: "desc" }] }),
-  ["alliances-all"],
-  CACHE_OPTS,
-);
+const cachedAlliances = () =>
+  cached("db:alliances-all", 60, unstable_cache(async () => prisma.alliance.findMany({ orderBy: [{ rank: "asc" }, { powerM: "desc" }] }), ["alliances-all"], CACHE_OPTS));
 
 export async function getAlliances() {
   const rows = await cachedAlliances();
   return rows.map((a) => ({ ...a, createdAt: new Date(a.createdAt), updatedAt: new Date(a.updatedAt) }));
 }
 
-const cachedAnnouncements = unstable_cache(
-  async () => prisma.announcement.findMany({ orderBy: [{ pinned: "desc" }, { createdAt: "desc" }] }),
-  ["announcements-all"],
-  CACHE_OPTS,
-);
+const cachedAnnouncements = () =>
+  cached("db:announcements-all", 60, unstable_cache(async () => prisma.announcement.findMany({ orderBy: [{ pinned: "desc" }, { createdAt: "desc" }] }), ["announcements-all"], CACHE_OPTS));
 
 export async function getAnnouncements(limit?: number) {
   const rows = await cachedAnnouncements();
@@ -134,33 +128,24 @@ export async function getAnnouncements(limit?: number) {
   return limit ? mapped.slice(0, limit) : mapped;
 }
 
-const cachedRules = unstable_cache(
-  async () => prisma.rule.findMany({ orderBy: [{ category: "asc" }, { order: "asc" }] }),
-  ["rules-all"],
-  CACHE_OPTS,
-);
+const cachedRules = () =>
+  cached("db:rules-all", 60, unstable_cache(async () => prisma.rule.findMany({ orderBy: [{ category: "asc" }, { order: "asc" }] }), ["rules-all"], CACHE_OPTS));
 
 export async function getRules() {
   const rows = await cachedRules();
   return rows.map((r) => ({ ...r, updatedAt: new Date(r.updatedAt) }));
 }
 
-const cachedGuides = unstable_cache(
-  async () => prisma.guide.findMany({ where: { published: true }, orderBy: { order: "asc" } }),
-  ["guides-all"],
-  CACHE_OPTS,
-);
+const cachedGuides = () =>
+  cached("db:guides-all", 60, unstable_cache(async () => prisma.guide.findMany({ where: { published: true }, orderBy: { order: "asc" } }), ["guides-all"], CACHE_OPTS));
 
 export async function getGuides() {
   const rows = await cachedGuides();
   return rows.map((g) => ({ ...g, createdAt: new Date(g.createdAt), updatedAt: new Date(g.updatedAt) }));
 }
 
-const cachedPresidents = unstable_cache(
-  async () => prisma.president.findMany({ orderBy: { termStart: "desc" } }),
-  ["presidents-all"],
-  CACHE_OPTS,
-);
+const cachedPresidents = () =>
+  cached("db:presidents-all", 60, unstable_cache(async () => prisma.president.findMany({ orderBy: { termStart: "desc" } }), ["presidents-all"], CACHE_OPTS));
 
 export async function getPresidents() {
   const rows = await cachedPresidents();
@@ -171,11 +156,8 @@ export async function getPresidents() {
   }));
 }
 
-const cachedSvsRecords = unstable_cache(
-  async () => prisma.svsRecord.findMany({ orderBy: { date: "desc" } }),
-  ["svs-records-all"],
-  CACHE_OPTS,
-);
+const cachedSvsRecords = () =>
+  cached("db:svs-records-all", 60, unstable_cache(async () => prisma.svsRecord.findMany({ orderBy: { date: "desc" } }), ["svs-records-all"], CACHE_OPTS));
 
 export async function getSvsRecords() {
   const rows = await cachedSvsRecords();

@@ -3,6 +3,7 @@ import { getRules } from "@/lib/queries";
 import { getLocale, pickTranslated } from "@/lib/i18n";
 import { PageHero } from "@/components/PageHero";
 import { ruleCategories } from "@/lib/site";
+import { Reveal } from "@/components/Reveal";
 
 export const metadata: Metadata = { title: "Rules & NAP" };
 export const revalidate = 60;
@@ -24,28 +25,32 @@ export default async function RulesPage() {
 
       <section className="section">
         <div className="container rules-layout">
-          <nav className="toc card" aria-label="Rule categories">
-            <p className="eyebrow" style={{ marginBlockEnd: "0.75rem" }}>Sections</p>
-            <ol>
-              {groups.map((g) => <li key={g.key}><a href={`#${g.key}`}>{g.label}</a></li>)}
-            </ol>
-            {lastUpdate ? <p className="muted text-sm" style={{ marginBlockStart: "1rem" }}>Last updated {lastUpdate.toISOString().slice(0, 10)}</p> : null}
-          </nav>
+          <Reveal direction="left">
+            <nav className="toc card" aria-label="Rule categories">
+              <p className="eyebrow" style={{ marginBlockEnd: "0.75rem" }}>Sections</p>
+              <ol>
+                {groups.map((g) => <li key={g.key}><a href={`#${g.key}`}>{g.label}</a></li>)}
+              </ol>
+              {lastUpdate ? <p className="muted text-sm" style={{ marginBlockStart: "1rem" }}>Last updated {lastUpdate.toISOString().slice(0, 10)}</p> : null}
+            </nav>
+          </Reveal>
 
           <div className="stack" style={{ ["--stack-gap" as string]: "2.5rem" }}>
             {groups.length ? (
-              groups.map((g) => (
-                <section key={g.key} id={g.key} className="rule-group" aria-labelledby={`${g.key}-title`}>
-                  <h2 id={`${g.key}-title`}>{g.label}</h2>
-                  <div className="stack" style={{ ["--stack-gap" as string]: "0.75rem" }}>
-                    {g.items.map((r) => (
-                      <article key={r.id} className="rule">
-                        <h3>{r.title}</h3>
-                        <p>{r.body}</p>
-                      </article>
-                    ))}
-                  </div>
-                </section>
+              groups.map((g, i) => (
+                <Reveal key={g.key} direction={i % 2 === 0 ? "right" : "up"}>
+                  <section id={g.key} className="rule-group" aria-labelledby={`${g.key}-title`}>
+                    <h2 id={`${g.key}-title`}>{g.label}</h2>
+                    <div className="stack" style={{ ["--stack-gap" as string]: "0.75rem" }}>
+                      {g.items.map((r) => (
+                        <article key={r.id} className="rule">
+                          <h3>{r.title}</h3>
+                          <p>{r.body}</p>
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+                </Reveal>
               ))
             ) : (
               <p className="empty">Rules have not been published yet.</p>

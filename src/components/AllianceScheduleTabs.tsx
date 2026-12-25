@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatDuration, formatUtc } from "@/lib/format";
+import { AllianceLogo } from "./AllianceLogo";
 import { LocalTime } from "./LocalTime";
 import { Icon } from "./Icon";
 
@@ -27,11 +28,43 @@ export type TabEvent = {
   allianceColor: string;
 };
 
-const STORAGE_KEY = "s2217:preferred-alliance";
+type EventCategory = {
+  key: string;
+  label: string;
+  code: string;
+  accent: string;
+  items: TabEvent[];
+};
+
+function groupEvents(items: TabEvent[]): EventCategory[] {
+  const groups: Record<string, EventCategory> = {
+    bear: { key: "bear", label: "Bear Trap", code: "BT", accent: "#ff7a3c", items: [] },
+    canyon: { key: "canyon", label: "Canyon Clash", code: "CC", accent: "#47b5ff", items: [] },
+    foundry: { key: "foundry", label: "Foundry Battle", code: "FB", accent: "#f6c453", items: [] },
+    other: { key: "other", label: "Other Events", code: "EV", accent: "#a88bfa", items: [] },
+  };
+
+  for (const ev of items) {
+    const t = ev.title.toLowerCase();
+    if (t.includes("bear")) groups.bear.items.push(ev);
+    else if (t.includes("canyon")) groups.canyon.items.push(ev);
+    else if (t.includes("foundry")) groups.foundry.items.push(ev);
+    else groups.other.items.push(ev);
+  }
+
+  return Object.values(groups).filter((g) => g.items.length > 0);
+}
+
+function getSlotLabel(title: string, key: string): string {
+  if (key === "bear") return title.replace(/^Bear Trap\s*/i, "Trap ");
+  if (key === "canyon") return title.replace(/^Canyon Clash\s*[–-]\s*/i, "");
+  if (key === "foundry") return title.replace(/^Foundry Battle\s*[–-]\s*/i, "");
+  return title;
+}
 
 /**
- * Interactive tab switcher for the 5 main alliances' events on the Home page.
- * Remembers the visitor's last chosen alliance in localStorage.
+ * Left: Vertical 5-alliance list.
+ * Right: Appears on hover/click as 1 Tactical Bento Card with 3 mini-boxes side-by-side.
  */
 export function AllianceScheduleTabs({
   alliances,
@@ -51,102 +84,158 @@ export function AllianceScheduleTabs({
   labels?: { all: string; viewing: string; scheduleSaved: string; openHub: string; hubWord: string; empty: string };
   common?: { live: string; repeats: string };
 }) {
-  const [selected, setSelected] = useState<string>("ALL");
+  const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [pinned, setPinned] = useState(false);
+  const splitRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved && (saved === "ALL" || alliances.some((a) => a.tag === saved))) {
-        setSelected(saved);
+    const onDocClick = (e: MouseEvent) => {
+      if (splitRef.current && !splitRef.current.contains(e.target as Node)) {
+        setActiveTag(null);
+        setPinned(false);
       }
-    } catch {
-      // ignore storage errors
-    }
-  }, [alliances]);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setActiveTag(null);
+        setPinned(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, []);
 
-  function choose(tag: string) {
-    setSelected(tag);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, tag);
-    } catch {
-      // ignore storage errors
+  function handleClick(tag: string) {
+    if (activeTag === tag && pinned) {
+      setActiveTag(null);
+      setPinned(false);
+    } else {
+      setActiveTag(tag);
+      setPinned(true);
     }
   }
 
-  const activeAlliance = alliances.find((a) => a.tag === selected) ?? null;
-  const visible = selected === "ALL" ? events : events.filter((e) => e.allianceTag === selected);
+  function handleHover(tag: string) {
+    if (typeof window !== "undefined" && !window.matchMedia("(hover: hover)").matches) return;
+    if (!pinned) setActiveTag(tag);
+  }
+
+  function handleLeaveSplit() {
+    if (!pinned) setActiveTag(null);
+  }
+
+  const active = activeTag ? alliances.find((a) => a.tag === activeTag) ?? null : null;
+  const activeEvents = active ? events.filter((e) => e.allianceTag === active.tag) : [];
+  const categories = groupEvents(activeEvents);
+  const nextEventId = activeEvents[0]?.id ?? null;
 
   return (
-    <div className="stack" style={{ ["--stack-gap" as string]: "1.25rem" }}>
-      <div className="alliance-tabs" role="tablist" aria-label="Filter alliance schedule">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={selected === "ALL"}
-          className={`alliance-tab ${selected === "ALL" ? "is-active" : ""}`}
-          onClick={() => choose("ALL")}
+    <div ref={splitRef} className="sched-split" onMouseLeave={handleLeaveSplit}>
+      {/* Left: 5 alliances stacked vertically */}
+      <div className="sched-rail" role="tablist" aria-label="Select alliance schedule">
+        {alliances.map((a) => {
+          const next = events.find((e) => e.allianceTag === a.tag);
+          const isOpen = active?.tag === a.tag;
+          return (
+            <button
+              key={a.tag}
+              type="button"
+              role="tab"
+              aria-selected={isOpen}
+              aria-expanded={isOpen}
+              className={`sched-card ${isOpen ? "is-active" : ""}`}
+              style={{ ["--banner" as string]: a.bannerColor }}
+              onClick={() => handleClick(a.tag)}
+              onMouseEnter={() => handleHover(a.tag)}
+            >
+              <AllianceLogo tag={a.tag} className="sched-card__logo" />
+              <div className="sched-card__meta" style={{ flex: 1 }}>
+                <strong>[{a.tag}] {a.name}</strong>
+                <span className="muted text-sm">
+                  {next ? (
+                    <>
+                      {next.title} · <LocalTime iso={next.nextAtIso} fallback={formatUtc(new Date(next.nextAtIso))} withZone={false} />
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                </span>
+              </div>
+              <span className="sched-card__chev" aria-hidden="true">›</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Right: Timeline Node Card (appears on hover or click) */}
+      {active ? (
+        <div
+          key={active.tag}
+          className="sched-tl-card card"
+          role="tabpanel"
+          aria-live="polite"
+          style={{ ["--panel-accent" as string]: active.bannerColor }}
         >
-          {labels.all} ({alliances.length})
-        </button>
-        {alliances.map((a) => (
-          <button
-            key={a.tag}
-            type="button"
-            role="tab"
-            aria-selected={selected === a.tag}
-            className={`alliance-tab ${selected === a.tag ? "is-active" : ""}`}
-            style={{ ["--tab-accent" as string]: a.bannerColor }}
-            onClick={() => choose(a.tag)}
-          >
-            <span className="alliance-tab__dot" aria-hidden="true" />
-            [{a.tag}]
-          </button>
-        ))}
-      </div>
+          <div className="sched-bento__header">
+            <div className="cluster" style={{ ["--cluster-gap" as string]: "0.75rem" }}>
+              <AllianceLogo tag={active.tag} className="sched-card__logo" />
+              <div>
+                <strong style={{ fontFamily: "var(--font-display)", fontSize: "1.2rem" }}>
+                  [{active.tag}] {active.name}
+                </strong>
+                <div className="muted text-xs">
+                  {activeEvents.length} scheduled events
+                </div>
+              </div>
+            </div>
+            <Link href={`/alliances/${active.tag}`} className="ticker-card__btn">
+              {labels.openHub} [{active.tag}] <Icon name="arrow" size={14} />
+            </Link>
+          </div>
 
-      <div role="tabpanel" aria-live="polite">
-        {visible.length ? (
-          <ul className="event-list">
-            {visible.map((e) => (
-              <li key={e.id} className="event-item" style={{ ["--accent" as string]: e.allianceColor }}>
-                <div className="event-item__date" aria-hidden="true">
-                  <span className="event-item__day">{e.day}</span>
-                  <span className="event-item__month">{e.month}</span>
-                </div>
-                <div>
-                  <h3>{e.title}</h3>
-                  <p className="muted text-sm">
-                    <LocalTime iso={e.nextAtIso} fallback={formatUtc(new Date(e.nextAtIso))} /> · {formatDuration(e.durationMin)}
-                    {e.recurrence !== "none" ? ` · ${common.repeats} ${e.recurrence}` : ""}
-                  </p>
-                  {e.description ? <p className="text-sm" style={{ marginBlockStart: "0.25rem" }}>{e.description}</p> : null}
-                </div>
-                <div className="cluster" style={{ ["--cluster-gap" as string]: "0.4rem" }}>
-                  {e.live ? <span className="badge badge--fire">{common.live}</span> : null}
-                  <Link
-                    href={`/alliances/${e.allianceTag}`}
-                    className="badge"
-                    style={{ ["--badge" as string]: e.allianceColor, textDecoration: "none" }}
+          {activeEvents.length ? (
+            <ol className="sched-tl">
+              {activeEvents.map((ev) => {
+                const isNext = ev.id === nextEventId;
+                const lower = ev.title.toLowerCase();
+                const accent = lower.includes("bear")
+                  ? "#ff7a3c"
+                  : lower.includes("canyon")
+                    ? "#47b5ff"
+                    : lower.includes("foundry")
+                      ? "#f6c453"
+                      : "#a88bfa";
+                return (
+                  <li
+                    key={ev.id}
+                    className={`sched-tl__item ${isNext ? "is-next" : ""} ${ev.live ? "is-live" : ""}`}
+                    style={{ ["--node-accent" as string]: accent }}
                   >
-                    [{e.allianceTag}]
-                  </Link>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="empty">{labels.empty}</p>
-        )}
-      </div>
-
-      {activeAlliance ? (
-        <div className="cluster" style={{ justifyContent: "space-between" }}>
-          <span className="muted text-sm">
-            {labels.viewing} <strong>[{activeAlliance.tag}] {activeAlliance.name}</strong> {labels.scheduleSaved}
-          </span>
-          <Link href={`/alliances/${activeAlliance.tag}`} className="btn btn--ghost" style={{ minBlockSize: "40px", paddingBlock: "0.4rem" }}>
-            {labels.openHub} [{activeAlliance.tag}]{labels.hubWord ? ` ${labels.hubWord}` : ""} <Icon name="arrow" size={16} />
-          </Link>
+                    <span className="sched-tl__dot" aria-hidden="true" />
+                    <div className="sched-tl__box">
+                      <div className="sched-tl__left">
+                        <span className="sched-tl__title">{ev.title}</span>
+                        {ev.live ? (
+                          <span className="badge badge--fire">{common.live}</span>
+                        ) : isNext ? (
+                          <span className="sched-bento__next" style={{ ["--cat-accent" as string]: accent }}>NEXT</span>
+                        ) : null}
+                      </div>
+                      <span className="sched-tl__time muted">
+                        <LocalTime iso={ev.nextAtIso} fallback={formatUtc(new Date(ev.nextAtIso))} /> · {formatDuration(ev.durationMin)}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
+            <p className="muted text-sm">{labels.empty}</p>
+          )}
         </div>
       ) : null}
     </div>

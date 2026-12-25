@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { isAdmin, unauthorized } from "@/lib/api";
+import { clearWosCache } from "@/lib/cache";
 import { syncStateFromWosApi } from "@/lib/sync-wos";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export async function POST(req: Request) {
   if (!(await isAuthorized(req))) return unauthorized();
   try {
     const result = await syncStateFromWosApi(2217);
+    clearWosCache();
     revalidateTag("wos-data");
     revalidatePath("/");
     revalidatePath("/alliances");

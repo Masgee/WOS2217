@@ -2,17 +2,32 @@ import type { Metadata } from "next";
 import { getUpcomingEvents } from "@/lib/queries";
 import { eventCategories } from "@/lib/site";
 import { PageHero } from "@/components/PageHero";
-import { EventItem } from "@/components/EventItem";
 import { UtcClock } from "@/components/LocalTime";
+import { Reveal } from "@/components/Reveal";
+import { EventsBoard, type BoardEvent } from "@/components/EventsBoard";
 
 export const metadata: Metadata = { title: "Events" };
 export const revalidate = 60;
 
 export default async function EventsPage() {
   const events = await getUpcomingEvents();
-  const groups = Object.entries(eventCategories)
-    .map(([key, meta]) => ({ key, ...meta, items: events.filter((e) => e.category === key) }))
-    .filter((g) => g.items.length);
+  const categories = Object.entries(eventCategories).map(([key, meta]) => ({
+    key,
+    label: meta.label,
+    color: meta.color,
+  }));
+
+  const boardEvents: BoardEvent[] = events.map((e) => ({
+    id: e.id,
+    title: e.title,
+    category: e.category,
+    nextAtIso: e.nextAt.toISOString(),
+    durationMin: e.durationMin,
+    recurrence: e.recurrence,
+    live: e.live,
+    allianceTag: e.alliance?.tag ?? null,
+    allianceColor: e.alliance?.bannerColor ?? null,
+  }));
 
   return (
     <>
@@ -21,22 +36,15 @@ export default async function EventsPage() {
       </PageHero>
 
       <section className="section">
-        <div className="container stack" style={{ ["--stack-gap" as string]: "2.5rem" }}>
-          <p className="card cluster" style={{ justifyContent: "space-between" }}>
-            <span>Current state time</span>
-            <strong style={{ fontFamily: "var(--font-display)", fontSize: "1.4rem" }}><UtcClock /></strong>
-          </p>
+        <div className="container stack" style={{ ["--stack-gap" as string]: "1.5rem" }}>
+          <Reveal direction="down">
+            <p className="card cluster" style={{ justifyContent: "space-between" }}>
+              <span>Current state time</span>
+              <strong style={{ fontFamily: "var(--font-display)", fontSize: "1.4rem" }}><UtcClock /></strong>
+            </p>
+          </Reveal>
 
-          {groups.length ? (
-            groups.map((g) => (
-              <section key={g.key} aria-labelledby={`cat-${g.key}`}>
-                <h2 id={`cat-${g.key}`} style={{ fontSize: "var(--fs-h3)", marginBlockEnd: "1rem", color: g.color }}>{g.label}</h2>
-                <ul className="event-list">{g.items.map((e) => <EventItem key={e.id} event={e} />)}</ul>
-              </section>
-            ))
-          ) : (
-            <p className="empty">No upcoming events scheduled.</p>
-          )}
+          <EventsBoard events={boardEvents} categories={categories} />
         </div>
       </section>
     </>

@@ -5,6 +5,7 @@ import { getLocale, pickTranslated } from "@/lib/i18n";
 import { guideCategories } from "@/lib/site";
 import { PageHero } from "@/components/PageHero";
 import { Icon } from "@/components/Icon";
+import { Reveal } from "@/components/Reveal";
 
 export const metadata: Metadata = { title: "Guides" };
 export const revalidate = 60;
@@ -20,7 +21,7 @@ export default async function GuidesPage() {
         Strategy guides written by State 2217 veterans — from your first furnace to SvS battle day.
       </PageHero>
       <section className="section">
-        <div className="container">
+        <Reveal direction="up" className="container">
           {guides.length ? (
             <div className="grid">
               {guides.map((g) => (
@@ -35,7 +36,7 @@ export default async function GuidesPage() {
           ) : (
             <p className="empty">No guides published yet.</p>
           )}
-        </div>
+        </Reveal>
       </section>
     </>
   );

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { fetchWosBoard, formatCompact, type WosRankRow } from "@/lib/wos-stats";
 import { PageHero } from "@/components/PageHero";
+import { Reveal } from "@/components/Reveal";
 
 export const metadata: Metadata = { title: "Leaderboards" };
 export const revalidate = 300;
@@ -44,21 +45,24 @@ export default async function LeaderboardsPage({
 
       <section className="section">
         <div className="container stack" style={{ ["--stack-gap" as string]: "1.5rem" }}>
-          <div className="alliance-tabs" role="navigation" aria-label="Leaderboard categories">
-            {boards.map((b) => (
-              <Link
-                key={b.key}
-                href={`/leaderboards?board=${b.key}`}
-                className={`alliance-tab ${active.key === b.key ? "is-active" : ""}`}
-              >
-                {b.label}
-              </Link>
-            ))}
-          </div>
+          <Reveal direction="down">
+            <div className="alliance-tabs" role="navigation" aria-label="Leaderboard categories">
+              {boards.map((b) => (
+                <Link
+                  key={b.key}
+                  href={`/leaderboards?board=${b.key}`}
+                  className={`alliance-tab ${active.key === b.key ? "is-active" : ""}`}
+                >
+                  {b.label}
+                </Link>
+              ))}
+            </div>
+          </Reveal>
 
-          {apiError ? (
-            <p className="empty">Live leaderboard data is temporarily unavailable.</p>
-          ) : rows.length ? (
+          <Reveal direction="up">
+            {apiError ? (
+              <p className="empty">Live leaderboard data is temporarily unavailable.</p>
+            ) : rows.length ? (
             <div className="table-wrap">
               <table className="table">
                 <caption>{active.label} · Top {rows.length}</caption>
@@ -98,9 +102,10 @@ export default async function LeaderboardsPage({
                 </tbody>
               </table>
             </div>
-          ) : (
-            <p className="empty">No ranking rows available for this board yet.</p>
-          )}
+            ) : (
+              <p className="empty">No ranking rows available for this board yet.</p>
+            )}
+          </Reveal>
         </div>
       </section>
     </>

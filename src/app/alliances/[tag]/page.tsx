@@ -9,6 +9,11 @@ import { LocalTime, UtcClock } from "@/components/LocalTime";
 import { EventItem } from "@/components/EventItem";
 import { SectionHead } from "@/components/PageHero";
 import { Icon } from "@/components/Icon";
+import { Reveal } from "@/components/Reveal";
+import { TiltCard } from "@/components/TiltCard";
+import { AllianceLogo } from "@/components/AllianceLogo";
+import { ChiefModalTrigger } from "@/components/ChiefModalTrigger";
+import { R5_CHIEF_IDS } from "@/lib/chiefs";
 
 export const revalidate = 60;
 
@@ -68,7 +73,7 @@ export default async function AllianceHubPage({ params }: Props) {
           <div className="hero__grid">
             <div>
               <div className="alliance-card__head" style={{ marginBlockEnd: "1rem" }}>
-                <div className="alliance-card__tag alliance-hero__tag" aria-hidden="true">{alliance.tag}</div>
+                <AllianceLogo tag={alliance.tag} className="alliance-hero__tag" />
                 <div>
                   <span className="eyebrow" style={{ color: alliance.bannerColor }}>
                     Alliance hub{alliance.rank ? ` · Rank #${alliance.rank}` : ""}
@@ -94,7 +99,7 @@ export default async function AllianceHubPage({ params }: Props) {
             </div>
 
             {next ? (
-              <aside className="countdown-card" aria-labelledby="alliance-next-event">
+              <TiltCard className="countdown-card" ariaLabelledBy="alliance-next-event">
                 <div className="cluster" style={{ justifyContent: "space-between" }}>
                   <span className="badge" style={{ ["--badge" as string]: alliance.bannerColor }}>
                     {next.live ? "Happening now" : `Next [${alliance.tag}] event`}
@@ -106,7 +111,7 @@ export default async function AllianceHubPage({ params }: Props) {
                 <p className="muted text-sm">
                   Your time: <LocalTime iso={next.nextAt.toISOString()} fallback={formatUtc(next.nextAt)} />
                 </p>
-              </aside>
+              </TiltCard>
             ) : (
               <div className="card">
                 <p className="muted">No upcoming events assigned to [{alliance.tag}] yet.</p>
@@ -117,24 +122,33 @@ export default async function AllianceHubPage({ params }: Props) {
       </section>
 
       <section className="section--tight" aria-label="Alliance details">
-        <div className="container stats">
+        <Reveal direction="down" className="container stats">
           <div className="stat"><div className="stat__value">{formatPower(alliance.powerM)}</div><div className="stat__label">Alliance power</div></div>
-          <div className="stat"><div className="stat__value">{alliance.leader}</div><div className="stat__label">R5 Leader</div></div>
+          {R5_CHIEF_IDS[alliance.tag] ? (
+            <ChiefModalTrigger chiefId={R5_CHIEF_IDS[alliance.tag]} fallbackName={alliance.leader} roleLabel={`[${alliance.tag}] R5`} className="stat card--hover">
+              <div className="stat__value">{alliance.leader}</div>
+              <div className="stat__label">R5 Leader · Click for card</div>
+            </ChiefModalTrigger>
+          ) : (
+            <div className="stat"><div className="stat__value">{alliance.leader}</div><div className="stat__label">R5 Leader</div></div>
+          )}
           <div className="stat"><div className="stat__value">{alliance.minFurnace ?? "Open"}</div><div className="stat__label">Min. Furnace</div></div>
           <div className="stat"><div className="stat__value" style={{ fontSize: "1.35rem" }}>{alliance.language}</div><div className="stat__label">Main language</div></div>
-        </div>
+        </Reveal>
       </section>
 
       <section className="section">
         <div className="container stack" style={{ ["--stack-gap" as string]: "2rem" }}>
-          <SectionHead eyebrow="Schedule" title={`[${alliance.tag}] upcoming events`} />
-          {events.length ? (
-            <ul className="event-list">
-              {events.map((e) => <EventItem key={e.id} event={e} />)}
-            </ul>
-          ) : (
-            <p className="empty">No Bear Hunt, Foundry, or Crazy Joe times posted for [{alliance.tag}] yet.</p>
-          )}
+          <Reveal direction="left">
+            <SectionHead eyebrow="Schedule" title={`[${alliance.tag}] upcoming events`} />
+            {events.length ? (
+              <ul className="event-list">
+                {events.map((e) => <EventItem key={e.id} event={e} />)}
+              </ul>
+            ) : (
+              <p className="empty">No Bear Hunt, Foundry, or Crazy Joe times posted for [{alliance.tag}] yet.</p>
+            )}
+          </Reveal>
           {alliance.contact ? (
             <p className="card muted text-sm">
               Contact R4/R5: <strong style={{ color: "var(--c-text)" }}>{alliance.contact}</strong>
@@ -142,7 +156,7 @@ export default async function AllianceHubPage({ params }: Props) {
           ) : null}
 
           {roster.length ? (
-            <div className="stack" style={{ ["--stack-gap" as string]: "1rem" }}>
+            <Reveal direction="up" className="stack" delayMs={60}>
               <SectionHead eyebrow="Live Roster" title={`[${alliance.tag}] members (${roster.length})`} />
               <div className="table-wrap">
                 <table className="table">
@@ -170,7 +184,7 @@ export default async function AllianceHubPage({ params }: Props) {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </Reveal>
           ) : null}
         </div>
       </section>

@@ -158,13 +158,90 @@ const utcFixed = (isoDate, hour, minute = 0) =>
 
   await prisma.rule.createMany({
     data: [
-      { category: "general", order: 1, title: "Respect all players", body: "No racism, harassment, or hate speech in state chat. Disputes go to R5s or the Council, not world chat." },
-      { category: "nap", order: 1, title: "Top 5 NAP", body: "The Top 5 alliances are under a Non-Aggression Pact. NAP members may not attack each other's cities, tiles, or reinforcements." },
-      { category: "kill-event", order: 1, title: "Kill Event (Brothers in Arms)", body: "Only unshielded cities outside NAP may be hit. No zeroing. Farm accounts are free targets only if flagged." },
-      { category: "facilities", order: 1, title: "Sunfire Castle rotation", body: "Castle and turrets rotate between NAP alliances according to the published schedule." },
-      { category: "facilities", order: 2, title: "Fortresses & Strongholds", body: "Each NAP alliance holds assigned buildings. Swaps are only allowed with mutual R5 agreement." },
-      { category: "gathering", order: 1, title: "Do not hit gatherers", body: "Attacking players on resource tiles is forbidden for NAP alliances. First come, first served." },
-      { category: "svs", order: 1, title: "SvS coordination", body: "During Battle Phase, follow the state rally leaders. Do not teleport before the call in Discord." },
+      {
+        category: "general",
+        order: 1,
+        title: "Respect & friendly banter only",
+        body: "Mocking, insulting, or harassing other players is not allowed. Friendly teasing among close friends is fine, but keep state chat welcoming and drama-free.",
+        translations: {
+          id: {
+            title: "Saling menghormati & dilarang mengejek",
+            body: "Dilarang mengejek atau merendahkan pemain lain. Bercanda sesama teman yang sudah akrab diperbolehkan, tetap jaga suasana chat state tetap damai dan bebas drama.",
+          },
+        },
+      },
+      {
+        category: "general",
+        order: 2,
+        title: "Play at your own pace",
+        body: "Events are relaxed and free for everyone — feel free to push for namecards, city skins, or event rewards anytime based on your own backpack.",
+        translations: {
+          id: {
+            title: "Bebas ambil event sesuai tas masing-masing",
+            body: "State 2217 santai dan damai — semua pemain bebas mengikuti event untuk mengejar kartu nama, skin city, atau hadiah lainnya sesuai isi tas masing-masing.",
+          },
+        },
+      },
+      {
+        category: "nap",
+        order: 1,
+        title: "Peaceful state & alliance hopping",
+        body: "State 2217 is a peaceful, all-state NAP community. Players are welcome to temporarily visit another alliance (with R4/R5 permission) for Bear Trap or weekly events like Foundry Battle.",
+        translations: {
+          id: {
+            title: "State damai & bebas pindah sementara untuk event",
+            body: "State 2217 adalah state yang damai. Pemain bebas bergabung sementara ke aliansi lain (atas izin R4/R5) untuk ikut Bear Trap atau event mingguan seperti Foundry Battle.",
+          },
+        },
+      },
+      {
+        category: "kill-event",
+        order: 1,
+        title: "No attacks during Kill Event (KE)",
+        body: "Zero unprovoked attacks during Brothers in Arms / Kill Event. PvP hits are only allowed by mutual agreement between the players involved.",
+        translations: {
+          id: {
+            title: "Tidak ada serangan saat Kill Event (KE)",
+            body: "Selama Kill Event tidak ada serangan sama sekali. Serangan hanya diperbolehkan jika sudah ada kesepakatan antar pemain yang bersangkutan.",
+          },
+        },
+      },
+      {
+        category: "facilities",
+        order: 1,
+        title: "Sunfire Castle & facilities sharing",
+        body: "Sunfire Castle, Fortresses, Strongholds, and facilities are shared peacefully among alliances based on mutual R5 coordination.",
+        translations: {
+          id: {
+            title: "Rotasi Sunfire Castle & fasilitas yang damai",
+            body: "Sunfire Castle, Fortress, Stronghold, dan fasilitas dibagi secara adil dan damai berdasarkan koordinasi antar R5.",
+          },
+        },
+      },
+      {
+        category: "gathering",
+        order: 1,
+        title: "Respect gatherers & finish tiles",
+        body: "Do not attack players on resource tiles (first come, first served). Always finish your tile completely so fresh tiles can spawn.",
+        translations: {
+          id: {
+            title: "Larangan tile hit & habiskan tile",
+            body: "Dilarang menyerang pemain yang sedang gathering (siapa cepat dia dapat). Selalu habiskan tile sampai bersih agar tile baru bisa muncul.",
+          },
+        },
+      },
+      {
+        category: "svs",
+        order: 1,
+        title: "Free upgrades unless saving is called",
+        body: "You are free to upgrade and spend resources anytime. Saving is only requested when state leadership announces a saving call for an upcoming SvS.",
+        translations: {
+          id: {
+            title: "Bebas upgrade kecuali ada arahan saving SvS",
+            body: "Pemain bebas upgrade kapan saja sesuai kebutuhan. Menabung (saving) hanya dilakukan jika pimpinan state mengumumkan untuk saving menjelang SvS tertentu.",
+          },
+        },
+      },
     ],
   });
 

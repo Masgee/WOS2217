@@ -6,6 +6,7 @@ import { getLocale, pickTranslated } from "@/lib/i18n";
 import { guideCategories } from "@/lib/site";
 import { PageHero } from "@/components/PageHero";
 import { BearHuntGuide } from "@/components/BearHuntGuide";
+import { HeroTierGuide } from "@/components/HeroTierGuide";
 
 export const revalidate = 60;
 
@@ -33,6 +34,8 @@ export default async function GuidePage({ params }: Props) {
         <div className="container stack" style={{ ["--stack-gap" as string]: "2rem" }}>
           {guide.slug === "bear-hunt" ? (
             <BearHuntGuide locale={locale} />
+          ) : guide.slug.includes("tier") || guide.slug.includes("hero") ? (
+            <HeroTierGuide locale={locale} />
           ) : (
             /* Content is stored as plain text. Upgrade path: store Markdown and render with a sanitizing renderer. */
             <article className="prose card" style={{ maxInlineSize: "none" }}>

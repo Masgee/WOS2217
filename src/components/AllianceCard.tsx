@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { Alliance } from "@prisma/client";
 import { formatPower } from "@/lib/format";
+import { AllianceLogo } from "./AllianceLogo";
 
 export function AllianceCard({ alliance: a }: { alliance: Alliance }) {
   return (
     <article className="card card--hover alliance-card" style={{ ["--banner" as string]: a.bannerColor }}>
       <div className="alliance-card__head">
-        <div className="alliance-card__tag" aria-hidden="true">{a.tag}</div>
+        <AllianceLogo tag={a.tag} />
         <div>
           <h3>
             <Link href={`/alliances/${a.tag}`} className="card__link">{a.name}</Link>

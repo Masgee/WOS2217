@@ -11,11 +11,13 @@ export function Reveal({
   direction = "up",
   delayMs = 0,
   className = "",
+  style,
 }: {
   children: React.ReactNode;
-  direction?: "up" | "left" | "right";
+  direction?: "up" | "down" | "left" | "right";
   delayMs?: number;
   className?: string;
+  style?: React.CSSProperties;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -46,7 +48,7 @@ export function Reveal({
     <div
       ref={ref}
       className={`reveal reveal--${direction} ${visible ? "is-visible" : ""} ${className}`.trim()}
-      style={delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
+      style={{ ...(delayMs ? { transitionDelay: `${delayMs}ms` } : {}), ...style }}
     >
       {children}
     </div>

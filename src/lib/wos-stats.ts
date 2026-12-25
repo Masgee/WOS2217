@@ -1,4 +1,5 @@
 import { unstable_cache } from "next/cache";
+import { cached } from "./cache";
 
 /**
  * Client for WhiteoutStats.com API v1 (https://api.whiteoutstats.com/v1).
@@ -152,9 +153,25 @@ export type WosPlayerResponse = {
     kid?: number;
     power?: number;
     furnace_level?: string | number;
+    vip?: number;
     kills?: number;
+    avatar_url?: string | null;
     alliance?: { abbr?: string; name?: string; rank_label?: string } | null;
   };
+  ranks?: {
+    power_rank?: number;
+    kills_rank?: number;
+    furnace_rank?: number;
+    migrant_score?: number;
+    migrant_rank?: number;
+    labyrinth?: number;
+  };
+  troops?: Array<{ type?: string; tier?: number; fire_crystal_level?: number }>;
+};
+
+export type WosPlayerStatsResponse = {
+  ok?: boolean;
+  stats?: Record<string, { value?: number; rank?: number } | number | null>;
 };
 
 export async function fetchWosState(kid = 2217): Promise<WosStateResponse> {
@@ -172,7 +189,7 @@ export async function fetchWosBoard(kid = 2217, board = "alliance_power", limit 
     return [...rows].sort((a, b) => (a.rank ?? 9999) - (b.rank ?? 9999) || (b.score ?? 0) - (a.score ?? 0));
   };
   if (revalidateSec <= 0) return load();
-  return unstable_cache(load, ["wos-board", String(kid), board, String(limit)], { revalidate: revalidateSec })();
+  return cached(`wos:board:${kid}:${board}:${limit}`, revalidateSec, unstable_cache(load, ["wos-board", String(kid), board, String(limit)], { revalidate: revalidateSec }));
 }
 
 export async function fetchWosTopAlliances(kid = 2217, limit = 5) {
@@ -180,11 +197,15 @@ export async function fetchWosTopAlliances(kid = 2217, limit = 5) {
 }
 
 export async function fetchWosAllianceRoster(kid = 2217, tag: string): Promise<WosAllianceResponse> {
-  return unstable_cache(
-    () => wosFetch<WosAllianceResponse>(`/alliances/${kid}/${encodeURIComponent(tag)}?include=info,roster`, 300),
-    ["wos-roster", String(kid), tag.toUpperCase()],
-    { revalidate: 300 },
-  )();
+  return cached(
+    `wos:roster:${kid}:${tag.toUpperCase()}`,
+    300,
+    unstable_cache(
+      () => wosFetch<WosAllianceResponse>(`/alliances/${kid}/${encodeURIComponent(tag)}?include=info,roster`, 300),
+      ["wos-roster", String(kid), tag.toUpperCase()],
+      { revalidate: 300 },
+    ),
+  );
 }
 
 export async function fetchWosSvsHistory(kid = 2217) {
@@ -192,16 +213,41 @@ export async function fetchWosSvsHistory(kid = 2217) {
 }
 
 export async function fetchWosFacilities(kid = 2217): Promise<WosFacility[]> {
-  return unstable_cache(
-    async () => {
-      const data = await wosFetch<WosFacilitiesResponse>(`/states/${kid}/facilities`, 180);
-      return data.facilities ?? [];
-    },
-    ["wos-facilities", String(kid)],
-    { revalidate: 180 },
-  )();
+  return cached(
+    `wos:facilities:${kid}`,
+    180,
+    unstable_cache(
+      async () => {
+        const data = await wosFetch<WosFacilitiesResponse>(`/states/${kid}/facilities`, 180);
+        return data.facilities ?? [];
+      },
+      ["wos-facilities", String(kid)],
+      { revalidate: 180 },
+    ),
+  );
 }
 
 export async function fetchWosPlayer(chiefId: string): Promise<WosPlayerResponse> {
-  return wosFetch<WosPlayerResponse>(`/players/${encodeURIComponent(chiefId)}?include=base`, 0);
+  return cached(
+    `wos:player:${chiefId}`,
+    300,
+    () => wosFetch<WosPlayerResponse>(`/players/${encodeURIComponent(chiefId)}?include=base`, 300),
+  );
+}
+
+export async function fetchWosPlayerFull(chiefId: string): Promise<{
+  profile: WosPlayerResponse;
+  stats: WosPlayerStatsResponse | null;
+}> {
+  return cached(
+    `wos:player-full:${chiefId}`,
+    300,
+    async () => {
+      const [profile, stats] = await Promise.all([
+        wosFetch<WosPlayerResponse>(`/players/${encodeURIComponent(chiefId)}?include=base,ranks,troops`, 300),
+        wosFetch<WosPlayerStatsResponse>(`/players/${encodeURIComponent(chiefId)}/stats`, 300).catch(() => null),
+      ]);
+      return { profile, stats };
+    },
+  );
 }

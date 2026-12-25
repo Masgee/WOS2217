@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { getAlliances, getStateInfo } from "@/lib/queries";
+import { getAlliances, getStateInfo, getStateStats, parseStateMetrics } from "@/lib/queries";
 import { PageHero } from "@/components/PageHero";
 import { TransferForm } from "@/components/TransferForm";
+import { CoordinatorCards } from "@/components/CoordinatorCards";
 import { Icon, type IconName } from "@/components/Icon";
+import { Reveal } from "@/components/Reveal";
 
 export const metadata: Metadata = { title: "Transfer" };
 export const revalidate = 60;
@@ -19,11 +21,13 @@ export default async function TransferPage({
 }: {
   searchParams: Promise<{ alliance?: string }>;
 }) {
-  const [{ alliance: requestedTag }, state, allAlliances] = await Promise.all([
+  const [{ alliance: requestedTag }, state, stats, allAlliances] = await Promise.all([
     searchParams,
     getStateInfo(),
+    getStateStats(),
     getAlliances(),
   ]);
+  const metrics = parseStateMetrics(state.metrics);
   const alliances = allAlliances.filter((a) => a.recruiting).map((a) => ({ tag: a.tag, name: a.name }));
   const normalized = requestedTag?.trim().toUpperCase() ?? "";
   const defaultAlliance = alliances.some((a) => a.tag.toUpperCase() === normalized) ? normalized : "";
@@ -34,8 +38,25 @@ export default async function TransferPage({
         We welcome active players looking for an organized, competitive, and friendly state.
       </PageHero>
 
+      <section className="section--tight">
+        <Reveal direction="down" className="container stats">
+          <div className="stat" style={{ borderColor: "rgb(255 122 61 / 0.35)" }}>
+            <div className="stat__value" style={{ color: "var(--c-fire)" }}>{stats.svsWins} / {stats.svsTotal}</div>
+            <div className="stat__label">SvS Battle Wins</div>
+          </div>
+          <div className="stat" style={{ borderColor: "rgb(94 200 255 / 0.35)" }}>
+            <div className="stat__value" style={{ color: "var(--c-ice-2)" }}>{metrics.active30d ? metrics.active30d.toLocaleString() : "1,100+"}</div>
+            <div className="stat__label">Active Chiefs (30d)</div>
+          </div>
+          <div className="stat" style={{ borderColor: "rgb(52 211 153 / 0.35)" }}>
+            <div className="stat__value" style={{ color: "var(--c-success)" }}>Zero-Hit KE</div>
+            <div className="stat__label">Peaceful &amp; Free Alliance Hopping</div>
+          </div>
+        </Reveal>
+      </section>
+
       <section className="section">
-        <div className="container grid" style={{ ["--grid-min" as string]: "15rem" }}>
+        <Reveal direction="up" className="container grid" style={{ ["--grid-min" as string]: "15rem" }}>
           {reasons.map((r) => (
             <article key={r.title} className="card stack" style={{ ["--stack-gap" as string]: "0.6rem" }}>
               <span style={{ color: "var(--c-ice)" }}><Icon name={r.icon} size={28} /></span>
@@ -43,12 +64,22 @@ export default async function TransferPage({
               <p className="muted text-sm">{r.text}</p>
             </article>
           ))}
-        </div>
+        </Reveal>
+      </section>
+
+      <section className="section" style={{ paddingBlockStart: 0 }}>
+        <Reveal direction="up" className="container stack" style={{ ["--stack-gap" as string]: "1.25rem" }}>
+          <div className="stack" style={{ ["--stack-gap" as string]: "0.35rem" }}>
+            <span className="eyebrow">Leadership Contacts</span>
+            <h2 style={{ fontSize: "var(--fs-h2)" }}>Transfer Coordinators</h2>
+          </div>
+          <CoordinatorCards />
+        </Reveal>
       </section>
 
       <section className="section" style={{ paddingBlockStart: 0 }}>
         <div className="container split">
-          <div className="card stack">
+          <Reveal direction="left" className="card stack">
             <h2 style={{ fontSize: "var(--fs-h3)" }}>Requirements & process</h2>
             <ol className="stack muted" style={{ paddingInlineStart: "1.2rem", ["--stack-gap" as string]: "0.5rem" }}>
               <li>Check the power cap for the current transfer window (Special / Ordinary invite).</li>
@@ -62,15 +93,15 @@ export default async function TransferPage({
                 <Icon name="discord" /> Ask on Discord
               </a>
             ) : null}
-          </div>
+          </Reveal>
 
-          <div className="card">
+          <Reveal direction="right" delayMs={60} className="card">
             {state.transferOpen ? (
               <TransferForm alliances={alliances} defaultAlliance={defaultAlliance} />
             ) : (
               <p className="empty">The transfer window is currently closed. Follow our Discord for the next opening.</p>
             )}
-          </div>
+          </Reveal>
         </div>
       </section>
     </>

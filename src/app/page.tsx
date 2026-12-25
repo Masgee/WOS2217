@@ -9,6 +9,7 @@ import {
   getUpcomingEvents,
   parseStateMetrics,
 } from "@/lib/queries";
+import { fetchWosPlayer } from "@/lib/wos-stats";
 import { daysSince, formatPower, formatUtc } from "@/lib/format";
 import { eventCategories } from "@/lib/site";
 import { getLocale, getMessages, pickTranslated } from "@/lib/i18n";
@@ -20,6 +21,9 @@ import { AllianceScheduleTabs, type TabEvent } from "@/components/AllianceSchedu
 import { SectionHead } from "@/components/PageHero";
 import { Icon, type IconName } from "@/components/Icon";
 import { Reveal } from "@/components/Reveal";
+import { TiltCard } from "@/components/TiltCard";
+import { ChiefModalTrigger } from "@/components/ChiefModalTrigger";
+import { PRESIDENT_CHIEF_ID } from "@/lib/chiefs";
 
 export const revalidate = 60;
 
@@ -30,7 +34,7 @@ export default async function HomePage() {
   const locale = await getLocale();
   const t = getMessages(locale);
 
-  const [state, stats, allEvents, rawAnnouncements, allAlliances, allGuides, svsList] = await Promise.all([
+  const [state, stats, allEvents, rawAnnouncements, allAlliances, allGuides, svsList, presProfile] = await Promise.all([
     getStateInfo(),
     getStateStats(),
     getUpcomingEvents(),
@@ -38,7 +42,9 @@ export default async function HomePage() {
     getAlliances(),
     getGuides(),
     getSvsRecords(),
+    fetchWosPlayer("293961257").catch(() => null),
   ]);
+  const presidentAvatar = presProfile?.player?.avatar_url ?? null;
   const topAlliances = allAlliances.slice(0, 5);
   const latestSvs = svsList[0] ?? null;
   const rawGuides = allGuides.slice(0, 3);
@@ -133,12 +139,41 @@ export default async function HomePage() {
 
       {/* 2. Hero + State Stats */}
       <section className="hero" style={{ paddingBlockStart: "clamp(2rem, 1.5rem + 3vw, 3.5rem)" }}>
+        <svg className="hero__backdrop" viewBox="0 0 1200 320" preserveAspectRatio="none" aria-hidden="true">
+          <path fill="currentColor" fillOpacity="0.16" d="M0 320 L0 230 L140 160 L270 215 L420 125 L560 200 L600 95 L640 200 L780 130 L930 210 L1080 150 L1200 220 L1200 320 Z" />
+          <path fill="currentColor" fillOpacity="0.28" d="M555 215 L555 130 L578 130 L578 105 L600 72 L622 105 L622 130 L645 130 L645 215 Z" />
+        </svg>
         <div className="container hero__grid">
           <div>
             <span className="eyebrow">{t.home.eyebrow}</span>
             <div className="hero__number">{state.number}</div>
             <h1 className="hero__title">{state.name}</h1>
             {state.motto ? <p className="hero__motto">{state.motto}</p> : null}
+            <div className="honor-seals">
+              {state.president ? (
+                <ChiefModalTrigger
+                  chiefId={PRESIDENT_CHIEF_ID}
+                  fallbackName={state.president}
+                  roleLabel="President"
+                  fallbackAvatar={presidentAvatar ?? undefined}
+                  className="honor-seal honor-seal--gold"
+                >
+                  {presidentAvatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={presidentAvatar} alt="" style={{ inlineSize: "1.35rem", blockSize: "1.35rem", borderRadius: "50%", objectFit: "cover" }} />
+                  ) : (
+                    <Icon name="trophy" size={14} />
+                  )}
+                  {state.president}{state.presidentTag ? ` [${state.presidentTag}]` : ""}
+                </ChiefModalTrigger>
+              ) : null}
+              <span className="honor-seal honor-seal--fire">
+                <Icon name="swords" size={14} /> {stats.svsWins}/{stats.svsTotal} SvS
+              </span>
+              <span className="honor-seal honor-seal--mint">
+                <Icon name="shield" size={14} /> Peaceful KE
+              </span>
+            </div>
             <div className="cluster">
               {state.discordUrl ? (
                 <a className="btn btn--primary" href={state.discordUrl} target="_blank" rel="noopener noreferrer">
@@ -152,7 +187,7 @@ export default async function HomePage() {
           </div>
 
           {nextStateEvent ? (
-            <aside className="countdown-card" aria-labelledby="next-event-title">
+            <TiltCard className="countdown-card" ariaLabelledBy="next-event-title">
               <div className="cluster" style={{ justifyContent: "space-between" }}>
                 <span className="badge" style={{ ["--badge" as string]: (eventCategories[nextStateEvent.category] ?? eventCategories.other).color }}>
                   {nextStateEvent.live ? t.home.stateEventLive : t.home.nextStateEvent}
@@ -164,7 +199,7 @@ export default async function HomePage() {
               <p className="muted text-sm">
                 {t.home.yourTime} <LocalTime iso={nextStateEvent.nextAt.toISOString()} fallback={formatUtc(nextStateEvent.nextAt)} />
               </p>
-            </aside>
+            </TiltCard>
           ) : null}
         </div>
       </section>
@@ -172,7 +207,16 @@ export default async function HomePage() {
       <section id="state-stats" className="section--tight" aria-label="State statistics">
         <div className="container">
           <div className="stats">
-            <div className="stat"><div className="stat__value">{state.president ?? "—"}</div><div className="stat__label">{t.home.statPresident}{state.presidentTag ? ` · [${state.presidentTag}]` : ""}</div></div>
+            <ChiefModalTrigger
+              chiefId={PRESIDENT_CHIEF_ID}
+              fallbackName={state.president ?? "President"}
+              roleLabel="President"
+              fallbackAvatar={presidentAvatar ?? undefined}
+              className="stat card--hover"
+            >
+              <div className="stat__value">{state.president ?? "—"}</div>
+              <div className="stat__label">{t.home.statPresident}{state.presidentTag ? ` · [${state.presidentTag}]` : ""} · Click for card</div>
+            </ChiefModalTrigger>
             <div className="stat"><div className="stat__value">{metrics.statePower ?? formatPower(stats.totalPowerM)}</div><div className="stat__label">{t.home.statTopPower}</div></div>
             <div className="stat"><div className="stat__value">{metrics.active30d ? `${metrics.active30d.toLocaleString()} / ${(metrics.chiefs ?? 0).toLocaleString()}` : `${stats.svsWins}/${stats.svsTotal}`}</div><div className="stat__label">{metrics.active30d ? t.home.statActiveChiefs : t.home.statSvsWins}</div></div>
             <div className="stat"><div className="stat__value">{state.openedAt ? `${daysSince(state.openedAt)}d` : "—"}</div><div className="stat__label">{t.home.statAge}{state.openedAt ? ` · ${formatUtc(state.openedAt, false)}` : ""}</div></div>
